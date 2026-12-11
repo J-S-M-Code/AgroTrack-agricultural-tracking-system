@@ -4,7 +4,9 @@ import com.agrotrack.application.dto.CollarBatteryDto;
 import com.agrotrack.application.dto.CollarStateDto;
 import com.agrotrack.application.dto.GPSPositionDto;
 import com.agrotrack.application.dto.IoTCollarDto;
+import com.agrotrack.application.dto.TelemetryEventDto;
 import com.agrotrack.domain.model.entities.IoTCollar;
+import com.agrotrack.domain.port.in.iot.GetLatestGPSPositionUseCase;
 import com.agrotrack.domain.port.in.iot.RegisterGPSPositionUseCase;
 import com.agrotrack.domain.port.in.iot.RegisterIoTCollarUseCase;
 import com.agrotrack.domain.port.in.iot.GetCollarsByFarmUseCase;
@@ -33,12 +35,14 @@ public class IoTCollarController {
     private final GetCollarsByFarmUseCase getCollarsByFarmUseCase;
     private final DeleteIoTCollarUseCase deleteIoTCollarUseCase;
     private final com.agrotrack.domain.port.in.iot.UpdateIoTCollarUseCase updateIoTCollarUseCase;
+    private final GetLatestGPSPositionUseCase getLatestGPSPositionUseCase;
     private final AnimalRepositoryPort animalRepositoryPort;
 
     public IoTCollarController(RegisterIoTCollarUseCase registerIoTCollarUseCase, RegisterGPSPositionUseCase registerGPSPositionUseCase,
                                UpdateCollarBatteryUseCase updateCollarBatteryUseCase, UpdateCollarStateUseCase updateCollarStateUseCase,
                                GetCollarsByFarmUseCase getCollarsByFarmUseCase, DeleteIoTCollarUseCase deleteIoTCollarUseCase,
                                com.agrotrack.domain.port.in.iot.UpdateIoTCollarUseCase updateIoTCollarUseCase,
+                               GetLatestGPSPositionUseCase getLatestGPSPositionUseCase,
                                AnimalRepositoryPort animalRepositoryPort) {
         this.registerIoTCollarUseCase = registerIoTCollarUseCase;
         this.registerGPSPositionUseCase = registerGPSPositionUseCase;
@@ -47,6 +51,7 @@ public class IoTCollarController {
         this.getCollarsByFarmUseCase = getCollarsByFarmUseCase;
         this.deleteIoTCollarUseCase = deleteIoTCollarUseCase;
         this.updateIoTCollarUseCase = updateIoTCollarUseCase;
+        this.getLatestGPSPositionUseCase = getLatestGPSPositionUseCase;
         this.animalRepositoryPort = animalRepositoryPort;
     }
 
@@ -114,6 +119,14 @@ public class IoTCollarController {
         
         registerGPSPositionUseCase.executeRegisterGPSPosition(collarId, dto.timestamp(), point);
         return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @GetMapping("/api/v1/collars/{collarId}/gps/latest")
+    @PreAuthorize("hasPermission(#farmId, 'ANY')")
+    public ResponseEntity<TelemetryEventDto> getLatestGPS(@PathVariable UUID collarId, @RequestParam UUID farmId) {
+        return getLatestGPSPositionUseCase.executeGetLatestGPSPosition(collarId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PutMapping("/api/v1/collars/{collarId}/battery")
