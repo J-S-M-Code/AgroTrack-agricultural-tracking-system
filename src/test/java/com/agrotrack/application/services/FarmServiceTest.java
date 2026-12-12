@@ -55,7 +55,6 @@ class FarmServiceTest {
     @Test
     void executeCreateFarm_Success() {
         // Arrange
-        when(farmRepositoryPort.existsByCuit("30-11111111-9")).thenReturn(false);
         when(farmRepositoryPort.existsOverlappingFarm(samplePolygon, null)).thenReturn(false);
         when(farmRepositoryPort.save(any(Farm.class))).thenAnswer(invocation -> {
             Farm farm = invocation.getArgument(0);
@@ -76,9 +75,9 @@ class FarmServiceTest {
     }
 
     @Test
-    void executeCreateFarm_ThrowsExceptionWhenCuitExists() {
+    void executeCreateFarm_ThrowsExceptionWhenPolygonOverlaps() {
         // Arrange
-        when(farmRepositoryPort.existsByCuit("30-11111111-9")).thenReturn(true);
+        when(farmRepositoryPort.existsOverlappingFarm(samplePolygon, null)).thenReturn(true);
 
         // Act & Assert
         BusinessRuleViolationsException exception = assertThrows(
@@ -88,7 +87,7 @@ class FarmServiceTest {
                         ProductiveOrientation.AGRICULTURAL, "Dir", samplePolygon, 100.0, "url"
                 )
         );
-        assertTrue(exception.getMessage().contains("CUIT"));
+        assertTrue(exception.getMessage().contains("superpone"));
         verify(farmRepositoryPort, never()).save(any(Farm.class));
     }
 
